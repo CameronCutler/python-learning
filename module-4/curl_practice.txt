@@ -1,0 +1,138 @@
+# curl Practice Reference
+# Exercise: Build Your API Testing Toolkit
+# Module 4 — REST API Fundamentals, Lesson 10
+
+# Fill in the expected output for each command after running it in your terminal.
+# Make sure your virtual environment is active (even for curl — it's a separate tool
+# but run from the same terminal).
+
+# ============================================================
+# COMMAND 1: GET all users (formatted output)
+# ============================================================
+# Run this:
+curl https://jsonplaceholder.typicode.com/users | python3 -m json.tool
+
+# What I got:
+# (paste or describe the output here)
+I got all the information in JSON for the first 10 users
+[
+    {
+        "id": 1,
+        "name": "Leanne Graham",
+        "username": "Bret",
+        "email": "Sincere@april.biz",
+        "address": {
+            "street": "Kulas Light",
+            "suite": "Apt. 556",
+            "city": "Gwenborough",
+            "zipcode": "92998-3874",
+            "geo": {
+                "lat": "-37.3159",
+                "lng": "81.1496"
+            }
+        },
+        "phone": "1-770-736-8031 x56442",
+        "website": "hildegard.org",
+        "company": {
+            "name": "Romaguera-Crona",
+            "catchPhrase": "Multi-layered client-server neural-net",
+            "bs": "harness real-time e-markets"
+        }
+    },
+]
+
+# ============================================================
+# COMMAND 2: GET user 3's todos
+# ============================================================
+# Run this:
+curl "https://jsonplaceholder.typicode.com/todos?userId=3"
+
+# What I got:
+# (paste or describe the output here)
+# How many todos does user 3 have?
+User 3 has 20 todos
+
+
+StatusCode        : 200
+StatusDescription : OK
+Content           : [
+                      {
+                        "userId": 3,
+                        "id": 41,
+                        "title": "aliquid amet impedit consequatur aspernatur placeat eaque fugiat suscipit",
+                        "completed": false
+                      },
+                      {
+                        "userId": 3,
+                        "id": 42,
+                        "title...
+RawContent        : HTTP/1.1 200 OK
+                    Transfer-Encoding: chunked
+                    Connection: keep-alive
+                    access-control-allow-credentials: true
+                    Report-To: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare...
+Forms             : {}
+Headers           : {[Transfer-Encoding, chunked], [Connection, keep-alive], [access-control-allow-credentials, true], [Report-To, {"group":"cf-nel","max_age":
+                    604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=nKJrJcW9BQmSkrR0gcyPjKtFJ5CwysD2Qb%2BZjj5SZsS3kaL1ZpBvr0oacJiBCDqCYTex
+                    vThsk3%2FKRVB0lKB37T0q6hixfeYsyFyG%2B5LSF%2BoK%2Bm6ayUvPkPilOe4Dl9jCod03dT9SfOnJqjjeJS2u8tsEyiIrnD6lrMcD"}]}]...}
+Images            : {}
+InputFields       : {}
+Links             : {}
+ParsedHtml        : System.__ComObject
+RawContentLength  : 2558
+
+
+
+# ============================================================
+# COMMAND 3: POST a new post
+# ============================================================
+# Run this:
+curl -X POST https://jsonplaceholder.typicode.com/posts \
+  -H "Content-Type: application/json" \
+  -d '{"title": "My Test Post", "body": "Hello from curl!", "userId": 1}'
+
+# What I got:
+{
+  "title": "My Test Post",
+  "body": "Hello from curl!",
+  "userId": 1,
+  "id": 101
+}
+# What id was returned?
+id: 101
+
+# ============================================================
+# COMMAND 4: Show response headers only (-I flag)
+# ============================================================
+# Run this:
+curl -I https://jsonplaceholder.typicode.com/posts/1
+
+# What I got:
+HTTP/1.1 200 OK
+Date: Wed, 02 Dec 2026 20:37:43 GMT
+Content-Type: application/json; charset=utf-8
+Content-Length: 292
+Connection: keep-alive
+access-control-allow-credentials: true
+Cache-Control: max-age=43200
+etag: W/"124-yiKdLzqO5gfBrJFrcdJ8Yq0LGnU"
+expires: -1
+pragma: no-cache
+vary: Origin, Accept-Encoding
+x-content-type-options: nosniff
+x-powered-by: Express
+x-ratelimit-limit: 3600000
+x-ratelimit-remaining: 3599544
+x-ratelimit-reset: 1791949795
+Accept-Ranges: bytes
+Age: 15409
+cf-cache-status: HIT
+Report-To: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=aYsZsIjotQxTYbPgp3tjRVwV7NJ5Vh9dH%2Br%2BlJbs72vRgYJysP6LmaYjQi4SRPC4tJA2%2FupVDqREYaop8V31cHwU2jGPR4pooIezlUOQtMVR0rq9VBFkb9%2BeUub7cwPrUJE%2F%2F6Lo65txJp%2BQ%2F%2F2Ci6JY8LgfIzAb9u9j"}]}
+Nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
+Server: cloudflare
+CF-RAY: a63d21909bc46aea-DFW
+alt-svc: h3=":443"; ma=86400
+# What was the Content-Type?
+Content-Type: application/json;
+# What caching headers did you see?
+Cache-Control: max-age=43200
