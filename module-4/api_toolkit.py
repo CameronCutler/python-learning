@@ -7,6 +7,8 @@ Estimated time: 40 minutes
 Objective: Build a reusable API client class following the base class + subclass pattern.
 """
 
+from typing import Optional
+
 import requests
 
 
@@ -22,7 +24,7 @@ import requests
 class APIClient:
     """Base class for API clients. Extend this for each specific API."""
 
-    def __init__(self, base_url: str, default_headers: dict = None):
+    def __init__(self, base_url: str, default_headers: Optional[dict] = None):
         self.base_url = base_url.rstrip("/")
         self.session = requests.Session()
         if default_headers:
