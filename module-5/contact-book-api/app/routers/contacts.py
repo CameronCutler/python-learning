@@ -39,7 +39,8 @@ def list_contacts(category: ContactCategory | None = None):
 
 # GET /contacts/{contact_id} — Retrieve a single contact by ID
 @router.get(
-        "/{contact_id}", response_model=ContactResponse
+        "/{contact_id}", 
+        response_model=ContactResponse
 )
 def get_contact(contact_id: int):
     for contact in contacts_db:
@@ -49,7 +50,8 @@ def get_contact(contact_id: int):
 
 # PATCH /contacts/{contact_id} — Update a contact by ID
 @router.patch(
-        "/{contact_id}", response_model=ContactResponse
+        "/{contact_id}", 
+        response_model=ContactResponse
 )
 def update_contact(contact_id: int, contact: ContactUpdate):
     for db_contact in contacts_db:
