@@ -1,7 +1,6 @@
 # project/starter/app/auth.py
 # Module 5 Project — JWT and password utilities
 #
-# TODO: Implement password hashing and JWT functions
 
 import bcrypt
 from jose import jwt, JWTError
@@ -36,7 +35,7 @@ def verify_password(plain: str, hashed: str) -> bool:
 
 
 def create_access_token(data: dict) -> str:
-    """TODO: create JWT with expiry"""
+    """Create JWT with expiry"""
     to_encode = data.copy()
     expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     to_encode.update({"exp": expire})
@@ -47,7 +46,7 @@ def get_current_user(
     credentials: HTTPAuthorizationCredentials = Security(http_bearer),
     db: Session = Depends(get_db),
 ):
-    """TODO: extract token from credentials.credentials, decode JWT, and return current user"""
+    """Extract token from credentials.credentials, decode JWT, and return current user"""
     token = credentials.credentials
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
@@ -62,7 +61,15 @@ def get_current_user(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid authentication credentials",
         )
-    from app.models import User  # Import here to avoid circular import
+    try:
+        user_id = int(user_id)
+    except (TypeError, ValueError):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid authentication credentials",
+        )
+
+    from app.models.user import User  # Import here to avoid circular import
     user = db.query(User).filter(User.id == user_id).first()
     if user is None:
         raise HTTPException(
