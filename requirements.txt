@@ -1,0 +1,13 @@
+bcrypt
+fastapi>=0.165
+matplotlib
+pandas
+passlib
+pydantic>=2.14
+pydantic_settings>=2.16
+pytest
+python-jose
+requests
+slowapi>=0.1
+sqlalchemy
+uvicorn>=0.56
