@@ -42,3 +42,45 @@ def client():
         app.dependency_overrides.pop(get_db, None)
         Base.metadata.drop_all(bind=test_engine)
         test_engine.dispose()
+
+
+@pytest.fixture
+def auth_headers(client):
+    register = client.post(
+        "/auth/register",
+        json={
+            "username": "alice",
+            "email": "alice@example.com",
+            "password": "securepassword",
+        },
+    )
+    assert register.status_code == 201
+
+    login = client.post(
+        "/auth/token",
+        data={"username": "alice", "password": "securepassword"},
+    )
+    assert login.status_code == 200
+
+    return {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+
+@pytest.fixture
+def second_auth_headers(client):
+    register = client.post(
+        "/auth/register",
+        json={
+            "username": "bob",
+            "email": "bob@example.com",
+            "password": "anotherpassword",
+        },
+    )
+    assert register.status_code == 201
+
+    login = client.post(
+        "/auth/token",
+        data={"username": "bob", "password": "anotherpassword"},
+    )
+    assert login.status_code == 200
+
+    return {"Authorization": f"Bearer {login.json()['access_token']}"}

@@ -9,7 +9,8 @@ from typing import Optional
 
 class TaskCreate(BaseModel):
     """Input for creating a task."""
-    title: str = Field(..., max_length=100)
+
+    title: str = Field(..., min_length=1, max_length=100)
     description: Optional[str] = Field(None, max_length=500)
     completed: bool = Field(False)
 
