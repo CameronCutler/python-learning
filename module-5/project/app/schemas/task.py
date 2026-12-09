@@ -9,14 +9,33 @@ from typing import Optional
 
 class TaskCreate(BaseModel):
     """Input for creating a task."""
-    pass  # TODO: title, description (optional), completed (default False)
+    title: str = Field(..., max_length=100)
+    description: Optional[str] = Field(None, max_length=500)
+    completed: bool = Field(False)
 
 
 class TaskPatch(BaseModel):
     """Input for partial task update."""
-    pass  # TODO: optional fields; reject explicit null for title/completed; description <= 500 chars
+    title: Optional[str] = Field(None, max_length=100)
+    description: Optional[str] = Field(None, max_length=500)
+    completed: Optional[bool] = Field(None)
+
+    @field_validator("title")
+    def validate_title(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            raise ValueError("Title cannot be null")
+        return v
+
+    @field_validator("completed")
+    def validate_completed(cls, v: Optional[bool]) -> Optional[bool]:
+        if v is None:
+            raise ValueError("Completed cannot be null")
+        return v
 
 
 class TaskResponse(TaskCreate):
     """Returned to clients."""
-    pass  # TODO: id, owner_id + model_config
+    id: int
+    owner_id: int
+
+    model_config = ConfigDict(from_attributes=True)
