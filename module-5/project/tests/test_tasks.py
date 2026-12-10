@@ -46,7 +46,7 @@ def test_create_task_rejects_invalid_title(client, auth_headers):
     long_title = client.post(
         "/tasks/",
         headers=auth_headers,
-        json={"title": "x" * 101},
+        json={"title": "x" * 201},
     )
 
     assert empty_title.status_code == 422
@@ -103,6 +103,8 @@ def test_get_task_returns_404_for_another_users_task(
     )
 
     assert bob_response.status_code == 404
+    assert bob_response.json()["error"] == "NotFoundError"
+    assert bob_response.json()["status_code"] == 404
 
 
 def test_patch_task_updates_only_submitted_fields(client, auth_headers):
@@ -186,5 +188,37 @@ def test_suggestion_endpoint_requires_access_and_returns_mock(client, auth_heade
     no_auth = client.get(f"/tasks/{task_id}/suggest")
     response = client.get(f"/tasks/{task_id}/suggest", headers=auth_headers)
 
-    assert no_auth.status_code in (401, 403)
+    assert no_auth.status_code == 401
     assert response.status_code == 200
+    body = response.json()
+    assert body["task_id"] == task_id
+    assert body["task_title"] == "Review API"
+    assert body["suggestion"] == "Break this task into smaller steps."
+    assert body["source"] == "mock-ai"
+    assert "placeholder" in body["note"].lower()
+
+
+def test_second_user_cannot_patch_or_delete_owned_task(
+    client,
+    auth_headers,
+    second_auth_headers,
+):
+    create_response = client.post(
+        "/tasks/",
+        headers=auth_headers,
+        json={"title": "Private task"},
+    )
+    task_id = create_response.json()["id"]
+
+    patch_response = client.patch(
+        f"/tasks/{task_id}",
+        headers=second_auth_headers,
+        json={"completed": True},
+    )
+    delete_response = client.delete(
+        f"/tasks/{task_id}",
+        headers=second_auth_headers,
+    )
+
+    assert patch_response.status_code == 404
+    assert delete_response.status_code == 404

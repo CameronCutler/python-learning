@@ -49,8 +49,12 @@ def test_duplicate_username_or_email(client):
         email="alice@example.com",
     )
 
-    assert duplicate_username.status_code == 400
-    assert duplicate_email.status_code == 400
+    assert duplicate_username.status_code == 409
+    assert duplicate_username.json()["error"] == "DuplicateError"
+    assert duplicate_username.json()["status_code"] == 409
+    assert duplicate_email.status_code == 409
+    assert duplicate_email.json()["error"] == "DuplicateError"
+    assert duplicate_email.json()["status_code"] == 409
 
 
 def test_password_cannot_exceed_72_utf8_bytes(client):

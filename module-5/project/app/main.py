@@ -6,17 +6,29 @@
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from typing import Any, cast
 
 # Import Base, engine from database
 from app.database import Base, engine
 # Import routers
 from app.routers.auth import router as auth_router
 from app.routers.tasks import router as tasks_router
+from app.exceptions import (
+    DuplicateError,
+    NotFoundError,
+    duplicate_handler,
+    not_found_handler,
+)
 
 app = FastAPI(
     title="AI-Ready Task Manager",
-    description="A task management API with JWT auth and an AI suggestion endpoint.",
+    description="A secure task management API with JWT authentication and AI-ready suggestions.",
     version="1.0.0",
+    openapi_tags=[
+        {"name": "auth", "description": "User registration, login, and profile operations."},
+        {"name": "tasks", "description": "Protected task CRUD and AI-ready suggestion operations."},
+        {"name": "health", "description": "API health information."},
+    ],
 )
 
 # Configure CORS (specific origins, not *)
@@ -34,6 +46,10 @@ Base.metadata.create_all(bind=engine)
 # Include routers
 app.include_router(auth_router, prefix="/auth", tags=["auth"])
 app.include_router(tasks_router, prefix="/tasks", tags=["tasks"])
+
+# Exception handlers
+app.add_exception_handler(NotFoundError, cast(Any, not_found_handler))
+app.add_exception_handler(DuplicateError, cast(Any, duplicate_handler))
 
 
 @app.get("/", tags=["health"])

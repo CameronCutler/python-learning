@@ -21,8 +21,8 @@ class User(Base):
     id: Mapped[int] = mapped_column(primary_key=True, index=True)
 
     # Add columns
-    username: Mapped[str] = mapped_column(String, nullable=False, unique=True)
-    email: Mapped[str] = mapped_column(String, nullable=False, unique=True)
+    username: Mapped[str] = mapped_column(String(50), nullable=False, unique=True)
+    email: Mapped[str] = mapped_column(String(200), nullable=False, unique=True)
     hashed_password: Mapped[str] = mapped_column(String, nullable=False)
 
     # Add relationship to Task (tasks = relationship("Task", back_populates="owner"))

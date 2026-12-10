@@ -10,14 +10,14 @@ from typing import Optional
 class TaskCreate(BaseModel):
     """Input for creating a task."""
 
-    title: str = Field(..., min_length=1, max_length=100)
+    title: str = Field(..., min_length=1, max_length=200)
     description: Optional[str] = Field(None, max_length=500)
     completed: bool = Field(False)
 
 
 class TaskPatch(BaseModel):
     """Input for partial task update."""
-    title: Optional[str] = Field(None, max_length=100)
+    title: Optional[str] = Field(None, max_length=200)
     description: Optional[str] = Field(None, max_length=500)
     completed: Optional[bool] = Field(None)
 
@@ -36,7 +36,19 @@ class TaskPatch(BaseModel):
 
 class TaskResponse(TaskCreate):
     """Returned to clients."""
+
     id: int
     owner_id: int
 
-    model_config = ConfigDict(from_attributes=True)
+    model_config = ConfigDict(
+        from_attributes=True,
+        json_schema_extra={
+            "example": {
+                "id": 1,
+                "title": "Write tests",
+                "description": "Cover auth and CRUD routes",
+                "completed": False,
+                "owner_id": 1,
+            }
+        },
+    )

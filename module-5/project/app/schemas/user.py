@@ -9,9 +9,9 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 class UserCreate(BaseModel):
     """Registration input."""
 
-    username: str = Field(min_length=1, max_length=100)
-    email: str = Field(min_length=3, max_length=255)
-    password: str = Field(min_length=1)
+    username: str = Field(min_length=3, max_length=50)
+    email: str = Field(min_length=5, max_length=200)
+    password: str = Field(min_length=8)
 
     @field_validator("password")
     @classmethod
@@ -28,7 +28,16 @@ class UserResponse(BaseModel):
     username: str
     email: str
 
-    model_config = ConfigDict(from_attributes=True)
+    model_config = ConfigDict(
+        from_attributes=True,
+        json_schema_extra={
+            "example": {
+                "id": 1,
+                "username": "alice",
+                "email": "alice@example.com",
+            }
+        },
+    )
 
 
 class TokenResponse(BaseModel):
@@ -37,4 +46,12 @@ class TokenResponse(BaseModel):
     access_token: str
     token_type: str
 
-    model_config = ConfigDict(from_attributes=True)
+    model_config = ConfigDict(
+        from_attributes=True,
+        json_schema_extra={
+            "example": {
+                "access_token": "eyJhbGciOiJIUzI1NiJ9.example",
+                "token_type": "bearer",
+            }
+        },
+    )
