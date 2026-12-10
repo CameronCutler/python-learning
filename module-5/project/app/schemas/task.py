@@ -1,7 +1,7 @@
 # project/starter/app/schemas/task.py
 # Module 5 Project — Task schemas
 #
-# TODO: Define TaskCreate, TaskPatch, TaskResponse
+# Define TaskCreate, TaskPatch, TaskResponse
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from typing import Optional

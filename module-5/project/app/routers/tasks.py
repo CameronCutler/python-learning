@@ -1,7 +1,7 @@
 # project/starter/app/routers/tasks.py
 # Module 5 Project — Task endpoints (auth-scoped)
 #
-# TODO: Implement full task CRUD, all endpoints protected by get_current_user
+# Implement full task CRUD, all endpoints protected by get_current_user
 # All queries must filter by current_user.id (users can only see their own tasks)
 # After saving a task, queue the printed notification from Lesson 9's project example.
 

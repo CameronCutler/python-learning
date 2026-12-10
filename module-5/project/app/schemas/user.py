@@ -1,7 +1,7 @@
 # project/starter/app/schemas/user.py
 # Module 5 Project — User schemas
 #
-# TODO: Define UserCreate, UserResponse, TokenResponse
+# Define UserCreate, UserResponse, TokenResponse
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
