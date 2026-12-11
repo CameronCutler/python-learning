@@ -126,20 +126,44 @@
     // For done tasks: show title with strikethrough
     // Attach click listener on "Mark Done" to call completeTask(task.id)
     function renderTasks(tasks) {
-      // TODO
+      taskList.innerHTML = '';
+      tasks.forEach(task => {
+        const li = document.createElement('li');
+        if (task.done) {
+          li.innerHTML = `<s>${task.title}</s>`;
+        } else {
+          li.textContent = task.title + ' ';
+          const btn = document.createElement('button');
+          btn.textContent = 'Mark Done';
+          btn.addEventListener('click', () => completeTask(task.id));
+          li.appendChild(btn);
+        }
+        taskList.appendChild(li);
+      });
     }
 
     // ── updateStats(tasks) ─────────────────────────────────────────────
     // TODO: Count done vs pending; update statTotal, statDone, statPending
     function updateStats(tasks) {
-      // TODO
+      const total = tasks.length;
+      const done = tasks.filter(task => task.done).length;
+      const pending = total - done;
+      statTotal.textContent = total;
+      statDone.textContent = done;
+      statPending.textContent = pending;
     }
 
     // ── completeTask(id) ───────────────────────────────────────────────
     // TODO: PATCH /tasks/{id}/complete then call fetchTasks()
     // Remember: fetch(url, { method: "PATCH" })
     async function completeTask(id) {
-      // TODO
+      try {
+        const response = await fetch(`${API}/tasks/${id}/complete`, { method: "PATCH" });
+        if (!response.ok) throw new Error("Failed to complete task");
+        fetchTasks();
+      } catch (error) {
+        errorMsg.textContent = "Error: " + error.message + " (Is the server running?)";
+      }
     }
 
     // ── Add task form ──────────────────────────────────────────────────
@@ -150,7 +174,18 @@
     //   body: JSON.stringify({ title: inputValue })
     addForm.addEventListener("submit", async function (event) {
       event.preventDefault();
-      // TODO
+      const inputValue = newTaskInput.value;
+      try {
+        const post_response = await fetch(`${API}/tasks`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ title: inputValue })
+        });
+        if (!post_response.ok) throw new Error("Failed to create task");
+        fetchTasks();
+      } catch (error) {
+        errorMsg.textContent = "Error: " + error.message + " (Is the server running?)";
+      }
     });
 
     // ── Refresh button ─────────────────────────────────────────────────
