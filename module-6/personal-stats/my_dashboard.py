@@ -346,7 +346,7 @@ with differential_tab:
         }
         for rank, season in enumerate(ranked_seasons, start=1)
     ]
-    st.dataframe(ranking_rows, use_container_width=True, hide_index=True)
+    st.dataframe(ranking_rows, width="stretch", hide_index=True)
 
 with breakdown_tab:
     st.subheader("Location and conference records")
@@ -404,4 +404,4 @@ with data_tab:
             }
         )
 
-    st.dataframe(rows, use_container_width=True)
+    st.dataframe(rows, width="stretch")
