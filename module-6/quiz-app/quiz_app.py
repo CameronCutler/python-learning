@@ -1,5 +1,6 @@
 import streamlit as st
-from time import sleep
+import time
+
 questions = [
     {
         "question": "What does HTML stand for?",
@@ -43,6 +44,12 @@ if "score" not in st.session_state:
 if "answered" not in st.session_state:
     st.session_state.answered = False
 
+if "time_remaining" not in st.session_state:
+    st.session_state.time_remaining = 15
+
+if "feedback" not in st.session_state:
+    st.session_state.feedback = ""
+
 st.title("Course Quiz")
 
 # Keep the quiz running until all questions have been shown
@@ -66,19 +73,42 @@ if st.session_state.current_question < len(questions):
             correct_answer = question["options"][question["answer"]]
 
             if selected_answer == correct_answer:
-                st.success("Correct!")
                 st.session_state.score += 1
+                st.session_state.feedback = "Correct!"
             else:
-                st.error(f"Incorrect! The correct answer is: {correct_answer}")
+                st.session_state.feedback = f"Incorrect! The correct answer is: {correct_answer}"
 
             st.session_state.answered = True
-            sleep(2)
             st.rerun()
 
+        countdown = st.empty()
+        countdown.metric("Time remaining", f"{st.session_state.time_remaining} seconds")
+
+        time.sleep(1)
+        st.session_state.time_remaining -= 1
+
+        if st.session_state.time_remaining < 0:
+            st.session_state.time_remaining = 0
+
+        if st.session_state.time_remaining == 0:
+            st.session_state.answered = True
+            st.session_state.feedback = "Time's up!"
+
+        st.rerun()
+
     else:
+        if st.session_state.feedback == "Correct!":
+            st.success(st.session_state.feedback)
+        elif st.session_state.feedback.startswith("Incorrect"):
+            st.error(st.session_state.feedback)
+        else:
+            st.error(st.session_state.feedback)
+
         if st.button("Next Question"):
             st.session_state.current_question += 1
             st.session_state.answered = False
+            st.session_state.time_remaining = 15
+            st.session_state.feedback = ""
             st.rerun()
 
 else:
@@ -89,3 +119,5 @@ else:
         st.session_state.current_question = 0
         st.session_state.score = 0
         st.session_state.answered = False
+        st.session_state.time_remaining = 15
+        st.session_state.feedback = ""
