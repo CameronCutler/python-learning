@@ -11,3 +11,5 @@ requests
 slowapi>=0.1
 sqlalchemy
 uvicorn>=0.56
+streamlit
+altair
