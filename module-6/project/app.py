@@ -42,6 +42,10 @@ if "messages" not in st.session_state:
     st.session_state["messages"] = []
 if "use_mock" not in st.session_state:
     st.session_state["use_mock"] = False
+if "task_success" not in st.session_state:
+    st.session_state["task_success"] = None
+if "task_success_until" not in st.session_state:
+    st.session_state["task_success_until"] = 0
 
 # ════════════════════════════════════════════════════════════════════════════
 # SECTION A — AUTHENTICATION
@@ -177,8 +181,8 @@ with tab_tasks:
                     "created_at": datetime.now().strftime("%Y-%m-%d"),
                     "done": False,
                 })
-                st.success("Task added successfully")
-                time.sleep(3)
+                st.session_state["task_success"] = "Task added successfully"
+                st.session_state["task_success_until"] = time.time() + 10
                 st.rerun()    
             else:
                 _, error = api_client.create_task(
@@ -187,8 +191,21 @@ with tab_tasks:
                 if error:
                     st.error(error)
                 else:
-                    st.success("Task added successfully")
+                    st.session_state["task_success"] = "Task added successfully"
+                    st.session_state["task_success_until"] = time.time() + 10
                     st.rerun()
+
+@st.fragment(run_every=10)
+def show_task_success():
+    if st.session_state["task_success"]:
+        if time.time() < st.session_state["task_success_until"]:
+            st.success(st.session_state["task_success"])
+        else:
+            st.session_state["task_success"] = None
+            st.session_state["task_success_until"] = 0
+
+show_task_success()
+
 # ── TAB 3: AI Chat ────────────────────────────────────────────────────────
 # with tab_chat:
 #   - Render chat history (st.chat_message for each message)
