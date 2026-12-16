@@ -11,7 +11,7 @@ Run with:
 Your goal: build a full Streamlit dashboard with authentication,
 task management, data visualisation, and an AI chat feature.
 
-Required sections (each marked with TODO):
+Required sections (each marked with # TODO):
     1. Authentication — login form, JWT in session state, logout
     2. Dashboard view — metrics, task list, chart
     3. Data interaction — add task form, complete task buttons
@@ -22,25 +22,31 @@ Import the API functions from api_client.py (not requests directly).
 Use mock_data.py to test the UI while the backend is being built.
 """
 
+from anyio import sleep
 import streamlit as st
 from mock_data import MOCK_TASKS, MOCK_STATS, MOCK_USER, MOCK_TOKEN
 import api_client
+from datetime import datetime, time
 import time
 
 # ── Step 1: Page configuration ─────────────────────────────────────────────
-# TODO: st.set_page_config(layout="wide", page_title="AI Dashboard", page_icon="🤖")
+st.set_page_config(layout="wide", page_title="AI Dashboard", page_icon="🤖")
 
 # ── Step 2: Session state initialisation ───────────────────────────────────
-# TODO: Initialise all session state keys you will need:
-#   "token"    → None
-#   "username" → None
-#   "messages" → []    (chat history)
-#   "use_mock" → False (toggle to use mock data instead of the real API)
+# Initialise all session state keys you will need:
+if "token" not in st.session_state:
+    st.session_state["token"] = None
+if "username" not in st.session_state:
+    st.session_state["username"] = None
+if "messages" not in st.session_state:
+    st.session_state["messages"] = []
+if "use_mock" not in st.session_state:
+    st.session_state["use_mock"] = False
 
 # ════════════════════════════════════════════════════════════════════════════
 # SECTION A — AUTHENTICATION
 # ════════════════════════════════════════════════════════════════════════════
-# TODO: Auth gate — if no token, show login form and st.stop()
+# Auth gate — if no token, show login form and st.stop()
 #
 # Login form should:
 #   - Have username + password fields
@@ -49,36 +55,140 @@ import time
 #   - Store token + username in session state on success
 #   - Show st.error on failure
 #   - Call st.rerun() after successful login
+if not st.session_state["token"]:
+    st.markdown("## Welcome to AI Dashboard")
+    st.caption("Sign in to manage tasks and chat with the assistant.")
+
+    with st.container(border=False):
+        with st.form("login_form"):
+            username = st.text_input("Username")
+            password = st.text_input("Password", type="password")
+            use_mock = st.checkbox("Use mock data")
+            submitted = st.form_submit_button("Login", use_container_width=True)
+
+            if submitted:
+                if use_mock:
+                    st.session_state["token"] = MOCK_TOKEN
+                    st.session_state["username"] = MOCK_USER
+                    st.session_state["use_mock"] = True
+                    st.rerun()
+                else:
+                    token, error = api_client.login(username, password)
+                    if token:
+                        st.session_state["token"] = token
+                        st.session_state["username"] = username
+                        st.session_state["use_mock"] = False
+                        st.rerun()
+                    else:
+                        st.error(error)
+
+    st.stop()
 
 # ════════════════════════════════════════════════════════════════════════════
 # SECTION B — SIDEBAR
 # ════════════════════════════════════════════════════════════════════════════
-# TODO: with st.sidebar:
-#   - App title and divider
-#   - "Logged in as [username]"
-#   - Logout button (clear token/username, st.rerun())
-#   - AI Chat settings (API key input, system prompt)
-#   - Divider and caption
+with st.sidebar:
+    st.markdown("## 🤖 AI Dashboard")
+
+    with st.container(border=True):
+        st.caption("Signed in as")
+        st.markdown(f"**{st.session_state['username']}**")
+
+    if st.button("Logout", use_container_width=True):
+        st.session_state["token"] = None
+        st.session_state["username"] = None
+        st.session_state["messages"] = []
+        st.session_state["use_mock"] = False
+        st.rerun()
+
+    st.divider()
+
+    with st.expander("AI settings", expanded=False):
+        st.text_input("OpenAI API key", type="password", key="openai_api_key")
+        st.text_area(
+            "System prompt",
+            value="You are a helpful AI assistant.",
+            key="system_prompt",
+        )
+
+    st.caption("Task and chat workspace")
 
 # ════════════════════════════════════════════════════════════════════════════
 # SECTION C — MAIN CONTENT (tabs)
 # ════════════════════════════════════════════════════════════════════════════
-# TODO: Create 3 tabs: "📊 Dashboard", "✅ Tasks", "🤖 AI Chat"
-# tab_dash, tab_tasks, tab_chat = st.tabs(["📊 Dashboard", "✅ Tasks", "🤖 AI Chat"])
+#  Create 3 tabs: "📊 Dashboard", "✅ Tasks", "🤖 AI Chat"
+with st.container(border=False):
+    tab_dash, tab_tasks, tab_chat = st.tabs(["📊 Dashboard", "✅ Tasks", "🤖 AI Chat"])
 
 # ── TAB 1: Dashboard ──────────────────────────────────────────────────────
-# TODO: with tab_dash:
+#  with tab_dash:
 #   - Load tasks (or use MOCK_TASKS if in mock mode)
 #   - Show 3 st.metric() in 3 columns: total, done, pending
 #   - Show st.dataframe() with task data
 #   - Show a bar chart of done vs pending
+with tab_dash:
+    if st.session_state["use_mock"]:
+        tasks = MOCK_TASKS
+    else:
+        tasks, error = api_client.get_tasks(st.session_state["token"])
+        if error:
+            st.error(error)
+
+    tasks = tasks or []
+
+    done = sum(1 for task in tasks if task.get("done", task.get("completed", False)))
+    total = len(tasks)
+    pending = total - done
+
+    col1, col2, col3 = st.columns(3)
+    col1.metric("Total", total)
+    col2.metric("Done", done)
+    col3.metric("Pending", pending)
+
+    st.dataframe(tasks)
+
+    st.bar_chart({"Done": [done], "Pending": [pending]})
 
 # ── TAB 2: Tasks ──────────────────────────────────────────────────────────
-# TODO: with tab_tasks:
+# with tab_tasks:
 #   - Add task form (POST to API or append to mock data)
 #   - Task list with Complete buttons (PATCH to API or update mock)
 #   - Error handling for API failures
 
+with tab_tasks:
+    if st.session_state["use_mock"]:
+        tasks = MOCK_TASKS
+    else:
+        tasks, error = api_client.get_tasks(st.session_state["token"])
+        if error:
+            st.error(error)
+
+    tasks = tasks or []
+
+    # Task form
+    with st.form("task_form"):
+        task_name = st.text_input("Task name")
+        submitted = st.form_submit_button("Add Task")
+        if submitted:
+            if st.session_state["use_mock"]:
+                MOCK_TASKS.append({
+                    "title": task_name,
+                    "id": len(MOCK_TASKS) + 1,
+                    "created_at": datetime.now().strftime("%Y-%m-%d"),
+                    "done": False,
+                })
+                st.success("Task added successfully")
+                time.sleep(3)
+                st.rerun()    
+            else:
+                _, error = api_client.create_task(
+                    st.session_state["token"], task_name
+                )
+                if error:
+                    st.error(error)
+                else:
+                    st.success("Task added successfully")
+                    st.rerun()
 # ── TAB 3: AI Chat ────────────────────────────────────────────────────────
 # TODO: with tab_chat:
 #   - Render chat history (st.chat_message for each message)
