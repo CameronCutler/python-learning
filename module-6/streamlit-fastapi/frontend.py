@@ -35,22 +35,22 @@ import requests
 API_BASE = "http://localhost:8000"
 
 # ── Page config ────────────────────────────────────────────────────────────
-# TODO: st.set_page_config
+# st.set_page_config
 st.set_page_config(page_title="Task App", layout="wide")
 
 # ── Session state ──────────────────────────────────────────────────────────
-# TODO: Initialise "token" to None
+# Initialise "token" to None
 if "token" not in st.session_state:
     st.session_state.token = None
 
-# TODO: Initialise "username" to None
+# Initialise "username" to None
 if "username" not in st.session_state:
     st.session_state.username = None
 
 # ══════════════════════════════════════════════════════════════════════════
 # CENTRALISED API CLIENT
 # ══════════════════════════════════════════════════════════════════════════
-# TODO: Implement api_call(method, path, **kwargs)
+# Implement api_call(method, path, **kwargs)
 #   - Inject Authorization header if token exists
 #   - Call requests.request(method, API_BASE + path, headers=headers, ...)
 #   - If 401: clear token and username, return (None, "Session expired...")
@@ -80,7 +80,7 @@ def api_call(method: str, path: str, **kwargs):
 # ══════════════════════════════════════════════════════════════════════════
 # AUTH GATE
 # ══════════════════════════════════════════════════════════════════════════
-# TODO: if st.session_state.token is None:
+# if st.session_state.token is None:
 #   - Show login form (st.form)
 #   - On submit: call api_call("POST", "/auth/token", json={...})
 #   - On success: store token + username in session state, st.rerun()
@@ -109,7 +109,7 @@ if st.session_state.token is None:
 # ══════════════════════════════════════════════════════════════════════════
 
 # ── Sidebar ────────────────────────────────────────────────────────────────
-# TODO: with st.sidebar:
+# with st.sidebar:
 #   - App title + divider
 #   - Show "Logged in as [username]"
 #   - Logout button → clear token + username + st.rerun()
@@ -123,9 +123,9 @@ with st.sidebar:
         st.rerun()
 
 # ── Load tasks ─────────────────────────────────────────────────────────────
-# TODO: tasks, error = api_call("GET", "/tasks")
+# tasks, error = api_call("GET", "/tasks")
 tasks, error = api_call("GET", "/tasks")
-# TODO: If error: st.error(error); tasks = []
+# If error: st.error(error); tasks = []
 if error:
     st.error(error)
     tasks = []
@@ -134,20 +134,20 @@ elif not isinstance(tasks, list):
     tasks = []
 
 # ── Metrics ────────────────────────────────────────────────────────────────
-# TODO: Calculate total, done, pending
+# Calculate total, done, pending
 total = len(tasks)
 done = sum(1 for task in tasks if task["done"])
 pending = total - done
 
-# TODO: Display 3 st.metric() in 3 columns
+# Display 3 st.metric() in 3 columns
 col1, col2, col3 = st.columns(3)
 col1.metric("Total Tasks", total)
 col2.metric("Done", done)
 col3.metric("Pending", pending)
 
 # ── Add task form ──────────────────────────────────────────────────────────
-# TODO: st.form with a text_input and submit button
-# TODO: On submit: api_call("POST", "/tasks", json={"title": ...})
+# st.form with a text_input and submit button
+# On submit: api_call("POST", "/tasks", json={"title": ...})
 #       → st.success / st.error, then st.rerun()
 with st.form("add_task_form"):
     title = st.text_input("Task title")
@@ -161,7 +161,7 @@ with st.form("add_task_form"):
             st.rerun()
 
 # ── Task list ──────────────────────────────────────────────────────────────
-# TODO: For each task:
+#  For each task:
 #   - Show title (strikethrough if done: f"~~{title}~~" in markdown)
 #   - Show status (st.success for done, st.warning for pending)
 #   - For pending tasks: Complete button → api_call("PATCH", f"/tasks/{id}/complete")
