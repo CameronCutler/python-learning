@@ -82,7 +82,7 @@ def get_tasks(token: str):
 
 
 def create_task(token: str, title: str):
-    """POST /tasks with Bearer token and return (task, error)."""
+    """POST a new task title and return (created_task, error)."""
     try:
         response = requests.post(
             API_BASE + "/tasks",
@@ -104,7 +104,7 @@ def create_task(token: str, title: str):
 
 
 def update_task(token: str, task_id: int, completed: bool = True):
-    """PATCH /tasks/{task_id} and return (updated_task, error)."""
+    """PATCH a task's completion status and return (updated_task, error)."""
     try:
         response = requests.patch(
             f"{API_BASE}/tasks/{task_id}",
@@ -189,6 +189,7 @@ def chat_stream(api_key: str, prompt: str, model: str = "gpt-4o-mini"):
             return None, f"OpenAI error ({response.status_code}): {response.text}"
 
         def chunks():
+            """Yield text fragments parsed from the OpenAI streaming response."""
             try:
                 for line in response.iter_lines(decode_unicode=True):
                     if isinstance(line, bytes):

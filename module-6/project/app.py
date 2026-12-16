@@ -32,6 +32,7 @@ from mock_data import MOCK_TASKS, MOCK_USER, MOCK_TOKEN
 
 
 def initialize_session_state():
+    """Initialize required Streamlit session-state keys with default values."""
     defaults = {
         "token": None,
         "username": None,
@@ -47,6 +48,7 @@ def initialize_session_state():
 
 
 def load_tasks():
+    """Load tasks from mock data or the protected API and return a task list."""
     if st.session_state["use_mock"]:
         return MOCK_TASKS
 
@@ -59,9 +61,10 @@ def load_tasks():
 
 
 def stream_mock_response(response: str):
+    """Yield mock chat words with a short delay to simulate streaming output."""
     for word in response.split():
         yield word + " "
-        time.sleep(0.08)
+        time.sleep(0.1)
 
 
 # ── Step 1: Page configuration ─────────────────────────────────────────────
@@ -107,7 +110,7 @@ if not st.session_state["token"]:
                 username = st.text_input("Username")
                 password = st.text_input("Password", type="password")
                 use_mock = st.checkbox("Use mock data")
-                submitted = st.form_submit_button("Login", use_container_width=True)
+                submitted = st.form_submit_button("Login", width="stretch")
 
                 if submitted:
                     if use_mock:
@@ -297,6 +300,7 @@ with tab_tasks:
 
 @st.fragment(run_every=10)
 def show_task_success():
+    """Display task success feedback until its expiration time is reached."""
     if st.session_state["task_success"]:
         if time.time() < st.session_state["task_success_until"]:
             st.success(st.session_state["task_success"])

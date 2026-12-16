@@ -57,12 +57,14 @@ class TokenResponse(BaseModel):
 
 
 def create_access_token(username: str) -> str:
+    """Create a signed JWT access token for a username, including an expiry claim."""
     expires = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_MINUTES)
     payload = {"sub": username, "exp": expires}
     return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
 
 
 def get_current_user(token: str = Depends(oauth2_scheme)) -> str:
+    """Validate the bearer token and return the authenticated username."""
     credentials_error = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Invalid or expired token",
@@ -81,11 +83,13 @@ def get_current_user(token: str = Depends(oauth2_scheme)) -> str:
 
 @app.get("/health")
 def health() -> dict:
+    """Return a basic status response confirming that the API is running."""
     return {"status": "ok"}
 
 
 @app.post("/auth/token", response_model=TokenResponse)
 def login(form_data: OAuth2PasswordRequestForm = Depends()) -> TokenResponse:
+    """Validate form credentials and return a signed JWT access token."""
     if form_data.username != DEMO_USERNAME or form_data.password != DEMO_PASSWORD:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -98,6 +102,7 @@ def login(form_data: OAuth2PasswordRequestForm = Depends()) -> TokenResponse:
 
 @app.get("/tasks")
 def get_tasks(username: str = Depends(get_current_user)) -> list[dict]:
+    """Return all demo tasks for the authenticated user."""
     return _tasks
 
 
@@ -106,6 +111,7 @@ def create_task(
     task_data: TaskCreate,
     username: str = Depends(get_current_user),
 ) -> dict:
+    """Create and return a new task with a generated ID and current date."""
     global _next_task_id
 
     title = task_data.title.strip()
@@ -129,6 +135,7 @@ def update_task(
     update: TaskUpdate,
     username: str = Depends(get_current_user),
 ) -> dict:
+    """Update an existing task's completion status and return the updated task."""
     for task in _tasks:
         if task["id"] == task_id:
             task["completed"] = update.completed
