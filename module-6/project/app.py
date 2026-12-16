@@ -22,30 +22,54 @@ Import the API functions from api_client.py (not requests directly).
 Use mock_data.py to test the UI while the backend is being built.
 """
 
-from anyio import sleep
-import streamlit as st
-from mock_data import MOCK_TASKS, MOCK_STATS, MOCK_USER, MOCK_TOKEN
-import api_client
-from datetime import datetime, time
 import time
+from datetime import datetime
+
+import streamlit as st
+
+import api_client
+from mock_data import MOCK_TASKS, MOCK_USER, MOCK_TOKEN
+
+
+def initialize_session_state():
+    defaults = {
+        "token": None,
+        "username": None,
+        "messages": [],
+        "use_mock": False,
+        "task_success": None,
+        "task_success_until": 0,
+        "pending_task_updates": {},
+    }
+    for key, default in defaults.items():
+        if key not in st.session_state:
+            st.session_state[key] = default
+
+
+def load_tasks():
+    if st.session_state["use_mock"]:
+        return MOCK_TASKS
+
+    with st.spinner("Loading tasks..."):
+        tasks, error = api_client.get_tasks(st.session_state["token"])
+
+    if error:
+        st.error(error)
+    return tasks or []
+
+
+def stream_mock_response(response: str):
+    for word in response.split():
+        yield word + " "
+        time.sleep(0.08)
+
 
 # ── Step 1: Page configuration ─────────────────────────────────────────────
 st.set_page_config(layout="wide", page_title="AI Dashboard", page_icon="🤖")
 
 # ── Step 2: Session state initialisation ───────────────────────────────────
-# Initialise all session state keys you will need:
-if "token" not in st.session_state:
-    st.session_state["token"] = None
-if "username" not in st.session_state:
-    st.session_state["username"] = None
-if "messages" not in st.session_state:
-    st.session_state["messages"] = []
-if "use_mock" not in st.session_state:
-    st.session_state["use_mock"] = False
-if "task_success" not in st.session_state:
-    st.session_state["task_success"] = None
-if "task_success_until" not in st.session_state:
-    st.session_state["task_success_until"] = 0
+# Initialize session state once, using a helper for organization.
+initialize_session_state()
 
 # ════════════════════════════════════════════════════════════════════════════
 # SECTION A — AUTHENTICATION
@@ -60,31 +84,47 @@ if "task_success_until" not in st.session_state:
 #   - Show st.error on failure
 #   - Call st.rerun() after successful login
 if not st.session_state["token"]:
-    st.markdown("## Welcome to AI Dashboard")
-    st.caption("Sign in to manage tasks and chat with the assistant.")
+    st.markdown(
+        """
+        <style>
+        div[data-testid="stForm"] {
+            max-width: 420px;
+            margin: 0 auto;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
 
-    with st.container(border=False):
-        with st.form("login_form"):
-            username = st.text_input("Username")
-            password = st.text_input("Password", type="password")
-            use_mock = st.checkbox("Use mock data")
-            submitted = st.form_submit_button("Login", use_container_width=True)
+    left_spacer, login_column, right_spacer = st.columns([1, 1, 1])
 
-            if submitted:
-                if use_mock:
-                    st.session_state["token"] = MOCK_TOKEN
-                    st.session_state["username"] = MOCK_USER
-                    st.session_state["use_mock"] = True
-                    st.rerun()
-                else:
-                    token, error = api_client.login(username, password)
-                    if token:
-                        st.session_state["token"] = token
-                        st.session_state["username"] = username
-                        st.session_state["use_mock"] = False
+    with login_column:
+        st.markdown("## Welcome to AI Dashboard")
+        st.caption("Sign in to manage tasks and chat with the assistant.")
+
+        with st.container(border=True):
+            with st.form("login_form"):
+                username = st.text_input("Username")
+                password = st.text_input("Password", type="password")
+                use_mock = st.checkbox("Use mock data")
+                submitted = st.form_submit_button("Login", use_container_width=True)
+
+                if submitted:
+                    if use_mock:
+                        st.session_state["token"] = MOCK_TOKEN
+                        st.session_state["username"] = MOCK_USER
+                        st.session_state["use_mock"] = True
                         st.rerun()
                     else:
-                        st.error(error)
+                        with st.spinner("Signing in..."):
+                            token, error = api_client.login(username, password)
+                            if token:
+                                st.session_state["token"] = token
+                                st.session_state["username"] = username
+                                st.session_state["use_mock"] = False
+                                st.rerun()
+                            else:
+                                st.error(error)
 
     st.stop()
 
@@ -103,6 +143,9 @@ with st.sidebar:
         st.session_state["username"] = None
         st.session_state["messages"] = []
         st.session_state["use_mock"] = False
+        st.session_state["pending_task_updates"] = {}
+        st.session_state["task_success"] = None
+        st.session_state["task_success_until"] = 0
         st.rerun()
 
     st.divider()
@@ -131,12 +174,7 @@ with st.container(border=False):
 #   - Show st.dataframe() with task data
 #   - Show a bar chart of done vs pending
 with tab_dash:
-    if st.session_state["use_mock"]:
-        tasks = MOCK_TASKS
-    else:
-        tasks, error = api_client.get_tasks(st.session_state["token"])
-        if error:
-            st.error(error)
+    tasks = load_tasks()
 
     tasks = tasks or []
 
@@ -160,19 +198,18 @@ with tab_dash:
 #   - Error handling for API failures
 
 with tab_tasks:
-    if st.session_state["use_mock"]:
-        tasks = MOCK_TASKS
-    else:
-        tasks, error = api_client.get_tasks(st.session_state["token"])
-        if error:
-            st.error(error)
+    tasks = load_tasks()
 
     tasks = tasks or []
 
     # Task form
     with st.form("task_form"):
-        task_name = st.text_input("Task name")
-        submitted = st.form_submit_button("Add Task")
+        input_col, button_col = st.columns([4, 1])
+        with input_col:
+            task_name = st.text_input("Task name", label_visibility="collapsed", placeholder="Task name")
+        with button_col:
+            submitted = st.form_submit_button("Add Task", use_container_width=True)
+
         if submitted:
             if st.session_state["use_mock"]:
                 MOCK_TASKS.append({
@@ -183,15 +220,78 @@ with tab_tasks:
                 })
                 st.session_state["task_success"] = "Task added successfully"
                 st.session_state["task_success_until"] = time.time() + 10
-                st.rerun()    
+                st.rerun()
             else:
-                _, error = api_client.create_task(
-                    st.session_state["token"], task_name
-                )
-                if error:
-                    st.error(error)
-                else:
-                    st.session_state["task_success"] = "Task added successfully"
+                with st.spinner("Adding task..."):
+                    _, error = api_client.create_task(
+                        st.session_state["token"], task_name
+                    )
+                    if error:
+                        st.error(error)
+                    else:
+                        st.session_state["task_success"] = "Task added successfully"
+                        st.session_state["task_success_until"] = time.time() + 10
+                        st.rerun()
+
+    # Task status checkboxes
+    with st.container(border=True):
+        st.subheader("Task status")
+
+        for task in tasks:
+            task_id = task["id"]
+            current_done = bool(task.get("done", task.get("completed", False)))
+            checkbox_key = f"tasks_tab_done_{task_id}"
+
+            changed_done = st.checkbox(
+                task["title"],
+                value=st.session_state["pending_task_updates"].get(task_id, current_done),
+                key=checkbox_key,
+            )
+
+            if changed_done == current_done:
+                st.session_state["pending_task_updates"].pop(task_id, None)
+            else:
+                st.session_state["pending_task_updates"][task_id] = changed_done
+
+        pending_updates = st.session_state["pending_task_updates"]
+
+        if pending_updates:
+            st.caption(f"{len(pending_updates)} task(s) have unsaved changes")
+
+        if st.button("Save changes", width="content"):
+            if not pending_updates:
+                st.info("No task changes to save")
+            else:
+                successful_updates = 0
+
+                for task_id, completed in list(pending_updates.items()):
+                    task_title = next(
+                        (task["title"] for task in tasks if task["id"] == task_id),
+                        f"Task {task_id}",
+                    )
+
+                    if st.session_state["use_mock"]:
+                        task = next(task for task in tasks if task["id"] == task_id)
+                        task["done"] = completed
+                        successful_updates += 1
+                        st.success(f"Updated '{task_title}'")
+                        pending_updates.pop(task_id, None)
+                    else:
+                        with st.spinner(f"Updating '{task_title}'..."):
+                            _, error = api_client.update_task(
+                                st.session_state["token"],
+                                task_id,
+                                completed,
+                            )
+                            if error:
+                                st.error(f"Could not update '{task_title}': {error}")
+                            else:
+                                successful_updates += 1
+                                st.success(f"Updated '{task_title}'")
+                                pending_updates.pop(task_id, None)
+
+                if successful_updates:
+                    st.session_state["task_success"] = f"Updated {successful_updates} task(s) successfully"
                     st.session_state["task_success_until"] = time.time() + 10
                     st.rerun()
 
@@ -224,16 +324,24 @@ with tab_chat:
         with st.chat_message("user"):
             st.markdown(prompt)
 
-        if st.session_state["use_mock"]:
-            time.sleep(1)
-            response = "This is a mock response."
-        else:
-            response, error = api_client.chat(
-                st.session_state["openai_api_key"], prompt
-            )
-            if error:
-                st.error(error)
-                response = "I couldn't generate a response."
-        st.session_state["messages"].append({"role": "assistant", "content": response})
         with st.chat_message("assistant"):
-            st.markdown(response)
+            if st.session_state["use_mock"]:
+                response = "This is a mock response. It is streaming just like an AI response."
+                with st.spinner("Generating mock response..."):
+                    streamed_response = st.write_stream(stream_mock_response(response))
+            else:
+                with st.spinner("Waiting for OpenAI..."):
+                    stream, error = api_client.chat_stream(
+                        st.session_state["openai_api_key"], prompt
+                    )
+
+                if error or stream is None:
+                    st.error(error or "No response stream was returned.")
+                    streamed_response = "I couldn't generate a response."
+                    st.markdown(streamed_response)
+                else:
+                    streamed_response = st.write_stream(stream)
+
+        st.session_state["messages"].append(
+            {"role": "assistant", "content": streamed_response}
+        )

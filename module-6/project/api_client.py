@@ -13,10 +13,11 @@ Functions to implement:
     login(username, password)   → (token: str | None, error: str | None)
     get_tasks(token)            → (tasks: list | None, error: str | None)
     create_task(token, title)   → (task: dict | None, error: str | None)
-    complete_task(token, task_id) → (task: dict | None, error: str | None)
+    update_task(token, task_id) → (task: dict | None, error: str | None)
 """
 
 import requests
+import json
 from functools import lru_cache
 
 API_BASE = "http://localhost:8000"
@@ -24,7 +25,7 @@ OPENAI_API_BASE = "https://api.openai.com/v1"
 
 
 def clear_task_cache():
-    """Clear cached task responses after a create or complete operation."""
+    """Clear cached task responses after a create or update operation."""
     get_tasks.cache_clear()
 
 
@@ -102,26 +103,26 @@ def create_task(token: str, title: str):
         return None, f"Create-task request failed: {exc}"
 
 
-def complete_task(token: str, task_id: int):
+def update_task(token: str, task_id: int, completed: bool = True):
     """PATCH /tasks/{task_id} and return (updated_task, error)."""
     try:
         response = requests.patch(
             f"{API_BASE}/tasks/{task_id}",
             headers={"Authorization": f"Bearer {token}"},
-            json={"completed": True},
+            json={"completed": completed},
             timeout=10,
         )
         if not response.ok:
-            return None, f"Could not complete task ({response.status_code}): {response.text}"
+            return None, f"Could not update task ({response.status_code}): {response.text}"
 
         clear_task_cache()
         return response.json(), None
     except requests.ConnectionError:
         return None, "Could not connect to the API."
     except requests.Timeout:
-        return None, "The complete-task request timed out."
+        return None, "The task-update request timed out."
     except requests.RequestException as exc:
-        return None, f"Complete-task request failed: {exc}"
+        return None, f"Task-update request failed: {exc}"
 
 
 def chat(api_key: str, prompt: str, model: str = "gpt-4o-mini"):
@@ -160,3 +161,60 @@ def chat(api_key: str, prompt: str, model: str = "gpt-4o-mini"):
         return None, f"OpenAI request failed: {exc}"
     except (KeyError, IndexError, ValueError) as exc:
         return None, f"Unexpected OpenAI response: {exc}"
+
+
+def chat_stream(api_key: str, prompt: str, model: str = "gpt-4o-mini"):
+    """Stream an OpenAI chat response, returning (stream_generator, error)."""
+    if not api_key:
+        return None, "Enter an OpenAI API key in the sidebar."
+
+    try:
+        response = requests.post(
+            OPENAI_API_BASE + "/chat/completions",
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json",
+            },
+            json={
+                "model": model,
+                "messages": [{"role": "user", "content": prompt}],
+                "stream": True,
+            },
+            stream=True,
+            timeout=30,
+        )
+
+        if not response.ok:
+            response.close()
+            return None, f"OpenAI error ({response.status_code}): {response.text}"
+
+        def chunks():
+            try:
+                for line in response.iter_lines(decode_unicode=True):
+                    if isinstance(line, bytes):
+                        line = line.decode("utf-8")
+
+                    if not line or not line.startswith("data:"):
+                        continue
+
+                    data = line[5:].strip()
+                    if data == "[DONE]":
+                        break
+
+                    try:
+                        payload = json.loads(data)
+                        content = payload["choices"][0].get("delta", {}).get("content")
+                        if content:
+                            yield content
+                    except (KeyError, IndexError, ValueError):
+                        continue
+            finally:
+                response.close()
+
+        return chunks(), None
+    except requests.ConnectionError:
+        return None, "Could not connect to the OpenAI API."
+    except requests.Timeout:
+        return None, "The OpenAI request timed out."
+    except requests.RequestException as exc:
+        return None, f"OpenAI request failed: {exc}"
