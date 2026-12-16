@@ -190,9 +190,33 @@ with tab_tasks:
                     st.success("Task added successfully")
                     st.rerun()
 # ── TAB 3: AI Chat ────────────────────────────────────────────────────────
-# TODO: with tab_chat:
+# with tab_chat:
 #   - Render chat history (st.chat_message for each message)
 #   - st.chat_input for user messages
 #   - Mock response generator or real OpenAI call
 #   - st.write_stream for streaming display
 #   - Append both user and assistant messages to session state
+
+with tab_chat:
+    for message in st.session_state["messages"]:
+        with st.chat_message(message["role"]):
+            st.markdown(message["content"])
+
+    if prompt := st.chat_input("Your message"):
+        st.session_state["messages"].append({"role": "user", "content": prompt})
+        with st.chat_message("user"):
+            st.markdown(prompt)
+
+        if st.session_state["use_mock"]:
+            time.sleep(1)
+            response = "This is a mock response."
+        else:
+            response, error = api_client.chat(
+                st.session_state["openai_api_key"], prompt
+            )
+            if error:
+                st.error(error)
+                response = "I couldn't generate a response."
+        st.session_state["messages"].append({"role": "assistant", "content": response})
+        with st.chat_message("assistant"):
+            st.markdown(response)
