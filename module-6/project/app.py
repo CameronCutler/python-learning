@@ -22,6 +22,7 @@ Import the API functions from api_client.py (not requests directly).
 Use mock_data.py to test the UI while the backend is being built.
 """
 
+import os
 import time
 from datetime import datetime
 
@@ -41,6 +42,8 @@ def initialize_session_state():
         "task_success": None,
         "task_success_until": 0,
         "pending_task_updates": {},
+        "perplexity_api_key": os.getenv("PERPLEXITY_API_KEY"),
+        "perplexity_model": None,
     }
     for key, default in defaults.items():
         if key not in st.session_state:
@@ -154,7 +157,37 @@ with st.sidebar:
     st.divider()
 
     with st.expander("AI settings", expanded=False):
-        st.text_input("OpenAI API key", type="password", key="openai_api_key")
+        st.selectbox(
+            "AI provider",
+            ["Perplexity Orchestrator"],
+            key="ai_provider",
+        )
+        st.text_input(
+            "Perplexity API key",
+            type="password",
+            key="perplexity_api_key",
+            help="Uses PERPLEXITY_API_KEY from your environment when set.",
+        )
+
+        catalog_key = api_client.resolve_perplexity_api_key(
+            st.session_state.get("perplexity_api_key")
+        )
+        if catalog_key:
+            models, model_error = api_client.get_orchestrator_text_models(catalog_key)
+            if model_error:
+                st.error(model_error)
+            elif models:
+                current_model = st.session_state.get("perplexity_model")
+                if current_model not in models:
+                    st.session_state["perplexity_model"] = models[0]
+                st.selectbox(
+                    "Model",
+                    models,
+                    key="perplexity_model",
+                )
+        else:
+            st.caption("Set PERPLEXITY_API_KEY in your terminal or enter a key above.")
+
         st.text_area(
             "System prompt",
             value="You are a helpful AI assistant.",
@@ -334,10 +367,34 @@ with tab_chat:
                 with st.spinner("Generating mock response..."):
                     streamed_response = st.write_stream(stream_mock_response(response))
             else:
-                with st.spinner("Waiting for OpenAI..."):
-                    stream, error = api_client.chat_stream(
-                        st.session_state["openai_api_key"], prompt
+                with st.spinner("Waiting for Perplexity..."):
+                    catalog_key = api_client.resolve_perplexity_api_key(
+                        st.session_state.get("perplexity_api_key")
                     )
+                    model = st.session_state.get("perplexity_model")
+                    if not catalog_key:
+                        stream, error = None, "Set PERPLEXITY_API_KEY in your environment or enter it in AI settings."
+                    elif not model:
+                        models, model_error = api_client.get_orchestrator_text_models(catalog_key)
+                        stream, error = (None, model_error or "No text-generation model is available for this key.")
+                        if models and not model_error:
+                            model = models[0]
+                            st.session_state["perplexity_model"] = model
+                            stream, error = api_client.chat_stream(
+                                catalog_key,
+                                prompt,
+                                model,
+                                st.session_state["system_prompt"],
+                                st.session_state["messages"][:-1],
+                            )
+                    else:
+                        stream, error = api_client.chat_stream(
+                            catalog_key,
+                            prompt,
+                            model,
+                            st.session_state["system_prompt"],
+                            st.session_state["messages"][:-1],
+                        )
 
                 if error or stream is None:
                     st.error(error or "No response stream was returned.")
