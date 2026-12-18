@@ -12,7 +12,9 @@ learned_sentences = [
     "FastAPI makes it possible to build typed HTTP APIs with automatic request validation.",
     "Streamlit provides a straightforward framework for creating interactive Python dashboards.",
     "Environment variables allow applications to access configuration and secrets without hardcoding them.",
-    "Git tracks file changes and helps developers review, manage, and collaborate on code."]
+    "Git tracks file changes and helps developers review, manage, and collaborate on code.",
+    "Take my cat for a walk. I like to rub its fur.",
+    "We need to finish this project quickly."]
 
 model = SentenceTransformer('all-MiniLM-L6-v2')
 learned_embeddings = model.encode(learned_sentences, convert_to_tensor=True)
