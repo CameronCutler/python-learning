@@ -38,46 +38,23 @@ test_queries = [
 ]
 
 knowledge_embeddings = model.encode(knowledge_base)
-
-# Expected relevant documents for each query. Ambiguous queries may belong to multiple topics.
-relevant_documents = {
-    "How can I build a web API using Python?": {0, 1, 2, 3},
-    "What ingredients are needed to prepare homemade pizza?": {5, 6, 9},
-    "Tell me about missions and discoveries involving Mars.": {11, 12, 13},
-    "How do I analyze data and create charts in an application?": {0, 3, 4},
-    "How can cooking improve the way I listen to and perform music?": {5, 6, 7, 8, 9, 14, 15, 16, 17, 18, 19},
-}
-
 thresholds = [0.3, 0.5, 0.7]
 
 for query in test_queries:
     query_embedding = model.encode(query)
     scores = util.cos_sim(query_embedding, knowledge_embeddings)[0].cpu().tolist()
 
-    print(f"\nQuery: {query}")
-    print("Similarity scores:")
-    for document_index, score in sorted(enumerate(scores), key=lambda item: item[1], reverse=True):
-        print(f"  [{document_index}] {score:.4f} - {knowledge_base[document_index]}")
-
-    relevant_indexes = relevant_documents[query]
+    print(f'Query: "{query}"')
 
     for threshold in thresholds:
-        passing_indexes = [index for index, score in enumerate(scores) if score >= threshold]
-        missed_indexes = sorted(relevant_indexes - set(passing_indexes))
+        results = sorted(
+            [(score, index) for index, score in enumerate(scores) if score >= threshold],
+            reverse=True,
+        )
 
-        print(f"\nThreshold: {threshold:.1f}")
-        print(f"Results passing: {len(passing_indexes)}")
+        print(f"  Threshold {threshold}: {len(results)} results")
 
-        if passing_indexes:
-            print("Included:")
-            for index in sorted(passing_indexes, key=lambda item: scores[item], reverse=True):
-                print(f"  [{index}] {scores[index]:.4f} - {knowledge_base[index]}")
-        else:
-            print("  None")
+        for score, index in results:
+            print(f"    [{score:.2f}] {knowledge_base[index]}")
 
-        print("Relevant results missed:")
-        if missed_indexes:
-            for index in missed_indexes:
-                print(f"  [{index}] {scores[index]:.4f} - {knowledge_base[index]}")
-        else:
-            print("  None")
+    print()
